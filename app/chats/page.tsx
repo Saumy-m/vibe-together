@@ -3,18 +3,33 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Navbar from "@/app/components/navigation";
+import { createClient } from "@/lib/supabase/client";
+
+
 
 export default function ChatsPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
-
+  
   useEffect(() => {
-    const userEmail = localStorage.getItem("userEmail");
-    if (!userEmail) {
-      router.push("/login");
-    } else {
+    // Define an inner async function inside the useEffect
+    const supabase = createClient();
+    async function checkAuthAndFetch() {
+      const { data: { session } } = await supabase.auth.getSession();
+      console.log("hiii debug statement 1");
+      if (!session) {
+        router.push("/login");
+        return;
+      }
+      console.log("User is authenticated:", session.user.email);
       setLoading(false);
+      //const userEmail = session.user.email ?? "";
+
+      //fetchMatches(userEmail);
     }
+
+    // Execute the inner async function immediately
+    checkAuthAndFetch();
   }, [router]);
 
   if (loading) {

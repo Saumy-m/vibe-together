@@ -4,6 +4,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Navbar from "@/app/components/navigation";
+import { createClient } from "@/lib/supabase/client";
 
 // Define TypeScript interfaces for LocationAddress and Match
 interface LocationAddress {
@@ -14,7 +15,7 @@ interface LocationAddress {
 }
 
 interface Match {
-  _id: string;
+  id: string;
   name: string;
   bio: string;
   profilePhoto: string;
@@ -40,32 +41,50 @@ export default function MatchingPage() {
   const [error, setError] = useState("");
   const [selectedMatch, setSelectedMatch] = useState<Match | null>(null);
 
+  const supabase = createClient();
 
   useEffect(() => {
-    const userEmail = localStorage.getItem("userEmail");
-    if (!userEmail) {
-      router.push("/login");
-    } else {
-      fetchMatches(userEmail);
-    }
-  }, [router]);
+    // Define an inner async function inside the useEffect
+    async function checkAuthAndFetch() {
+      const { data: { session } } = await supabase.auth.getSession();
 
+      if (!session) {
+        router.push("/login");
+        return;
+      }
+
+      // setLoading(false);
+
+      //const userEmail = session.user.email ?? "";
+
+      fetchMatches();
+    }
+
+    // Execute the inner async function immediately
+    checkAuthAndFetch();
+  }, [router]);
+  
   // Fetch matches from the backend API based on user email
-  const fetchMatches = async (email: string) => {
+  const fetchMatches = async () => {
     try {
-      setLoading(true);
+      // setLoading(true);
       const response = await fetch("/api/matching", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          email,
+          //email,
           maxDistanceKm: 50,
         }),
       });
 
+      // console.log("fetchMatches response:", response.text());
+      // console.log("fetchMatches response status:", response.status);
+      // console.log("fetchMatches:", response.headers.get("Content-Type"));
+
       const data = await response.json();
+
 
       if (!response.ok) {
         setError(data.message || "Failed to fetch matches");
@@ -86,7 +105,9 @@ export default function MatchingPage() {
 
   // chat Feature: Handle connection initiation with a match
   const handleConnect = async (matchId: string) => {
-    const currentUserId = localStorage.getItem("userId");
+    const { data: { session } } = await supabase.auth.getSession();
+    const currentUserId = session?.user?.id;
+
     if (!currentUserId) {
       router.push("/login");
       return;
@@ -162,8 +183,8 @@ export default function MatchingPage() {
             <button
               onClick={() => setActiveTab("nearby")}
               className={`px-6 py-2 rounded-lg font-semibold transition-all ${activeTab === "nearby"
-                  ? "bg-gradient-to-r from-blue-500 to-purple-500 text-white"
-                  : "bg-slate-700/50 text-slate-300 hover:bg-slate-700"
+                ? "bg-gradient-to-r from-blue-500 to-purple-500 text-white"
+                : "bg-slate-700/50 text-slate-300 hover:bg-slate-700"
                 }`}
             >
               Nearby Matches ({nearbyMatches.length})
@@ -172,8 +193,8 @@ export default function MatchingPage() {
             <button
               onClick={() => setActiveTab("online")}
               className={`px-6 py-2 rounded-lg font-semibold transition-all ${activeTab === "online"
-                  ? "bg-gradient-to-r from-blue-500 to-purple-500 text-white"
-                  : "bg-slate-700/50 text-slate-300 hover:bg-slate-700"
+                ? "bg-gradient-to-r from-blue-500 to-purple-500 text-white"
+                : "bg-slate-700/50 text-slate-300 hover:bg-slate-700"
                 }`}
             >
               Online Matches ({onlineMatches.length})
@@ -182,8 +203,8 @@ export default function MatchingPage() {
             <button
               onClick={() => setActiveTab("all")}
               className={`px-6 py-2 rounded-lg font-semibold transition-all ${activeTab === "all"
-                  ? "bg-gradient-to-r from-blue-500 to-purple-500 text-white"
-                  : "bg-slate-700/50 text-slate-300 hover:bg-slate-700"
+                ? "bg-gradient-to-r from-blue-500 to-purple-500 text-white"
+                : "bg-slate-700/50 text-slate-300 hover:bg-slate-700"
                 }`}
             >
               All Matches ({nearbyMatches.length + onlineMatches.length})
@@ -200,10 +221,10 @@ export default function MatchingPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {displayMatches.map((match) => (
                 <MatchCard
-                  key={match._id}
+                  key={match.id}
                   match={match}
                   onViewProfile={() => setSelectedMatch(match)}
-                  ConnectionHandler={() => handleConnect(match._id)}
+                  ConnectionHandler={() => handleConnect(match.id)}
                 />
               ))}
             </div>

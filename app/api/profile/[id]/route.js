@@ -180,18 +180,23 @@ export async function PUT(req) {
       interests: Array.isArray(interests) ? interests : [],
       energy_level:  energyLevel  || fetchuser.user?.user_metadata?.energy_level,
       profile_photo: profilePhoto || fetchuser.user?.user_metadata?.profile_photo,
-      location_address:     location     || fetchuser.user?.user_metadata?.location_address,
+      location:     location     || fetchuser.user?.user_metadata?.location,
     };
 
     if (latitude && longitude) {
+      //upodateData.latitude = latitude;
+      //updateData.longitude = longitude;
       updateData.location_address = {
         type: "Point",
         coordinates: [longitude, latitude],
       };
+      
+      updateData.longitude = longitude;
+      updateData.latitude = latitude;
 
       const addressData = await reverseGeocodeLocation(latitude, longitude);
       if (addressData) {
-        updateData.location_address = addressData;
+        //updateData.location_address = addressData;
         updateData.location = [addressData.street, addressData.city, addressData.state]
           .filter(Boolean)
           .join(", ");
